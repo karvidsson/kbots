@@ -43,6 +43,10 @@ def test_preserves_the_authors_explicit_pair(text, expected):
     ("**🔁 = delete the v1 post and repost v2**, so both platforms match.\n"
      "**🛑 = leave v1 up**, and v2 goes to YouTube only.", ("🔁", "🛑")),
     ("🚀: ship tonight\n🕗: wait for Monday", ("🚀", "🕗")),
+    # A three-way decision was read as two overlapping pairs and got nothing.
+    ("DECISION: promote now, or ship first\n\nOPTIONS:\n🅰️ = release first\n"
+     "🅱️ = promote now as a developer project\n🔴 = hold all promotion\n\nI'D PICK: A.",
+     ("🅰️", "🅱️", "🔴")),
 ])
 def test_author_assigned_options_are_seeded_in_the_authors_order(text, expected):
     assert decision_reactions(text) == expected
@@ -57,6 +61,8 @@ def test_author_assigned_options_are_seeded_in_the_authors_order(text, expected)
     "```\n🔁 = repost it\n🛑 = leave it\n```",         # an example in code
     "🔍 = expand this reply\n🛑 = leave it",           # the bot's own control
     "🔁=repost it\n🛑=leave it",                       # no space: reads as prose
+    "🔁 = a\n🛑 = b\n🔁 = c",                          # one tap meaning two things
+    "\n".join(f"{e} = x" for e in "🍎🍌🍇🍒🍑🍍"),     # more options than taps fit
 ])
 def test_assigned_options_that_must_not_become_controls(text):
     assert decision_reactions(text) == ()
