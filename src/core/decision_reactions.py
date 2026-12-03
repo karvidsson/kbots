@@ -29,6 +29,7 @@ _RESERVED = ("🔍", "📄")
 # Approve/reject icons on a pick-one question read as yes/no and confused the
 # owner, so lettered options get letter tiles instead: one per option, A first.
 _LETTER_OPTION = re.compile(r"^([A-E])\s*[-–:.)]\s+\S")
+_MAX_OPTIONS = 5
 _LETTER_TILES = {c: chr(0x1F1E6 + i) for i, c in enumerate("ABCDE")}
 _DECISION_HEADING = re.compile(r"^(?:decision|options)\b", re.I)
 
@@ -115,9 +116,19 @@ def decision_reactions(content: str) -> tuple[str, ...]:
             elif not any(emoji in line for pair in _PAIRS for emoji in pair):
                 matches.add(("✅", "🔴"))
         nxt = lines[index + 1] if index + 1 < len(lines) else ""
-        first, second = _assigned_emoji(line), _assigned_emoji(nxt)
-        if first and second and first != second:
-            matches.add((first, second))
+        # A run of option lines ("🅰️ = ...", "🅱️ = ...", "🔴 = ...") is one
+        # legend. Reading it pairwise found two overlapping pairs in a
+        # three-option decision, called it ambiguous and seeded nothing.
+        prev = _assigned_emoji(lines[index - 1]) if index else ""
+        if _assigned_emoji(line) and not prev:
+            run = []
+            for candidate in lines[index:index + _MAX_OPTIONS + 1]:
+                emoji = _assigned_emoji(candidate)
+                if not emoji:
+                    break
+                run.append(emoji)
+            if 2 <= len(run) <= _MAX_OPTIONS and len(set(run)) == len(run):
+                matches.add(tuple(run))
         legend = line + "\n" + nxt
         for yes, no in _PAIRS:
             if re.match(
